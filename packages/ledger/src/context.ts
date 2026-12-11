@@ -142,6 +142,8 @@ export class LedgerContext {
       dueDate: data.dueDate ?? null,
       repaymentOf: data.repaymentOf ?? null,
       recurringId: data.recurringId,
+      deduction: data.deduction === true,
+      photos: data.photos ?? [],
       ...(data.pending !== undefined ? { pending: data.pending } : {}),
       createdAt: data.createdAt,
       updatedAt: record.updatedAt

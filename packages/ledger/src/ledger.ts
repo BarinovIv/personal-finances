@@ -37,6 +37,7 @@ import {
 import { randomId } from "./ids"
 import { debtPeople, debtsOverview, type DebtsOverview } from "./debts"
 import { buildDashboard, type Dashboard, type DashboardQuery } from "./dashboard"
+import { deductionList, type DeductionGroup } from "./deductions"
 import { listDays } from "./days"
 import {
   previewEntries,
@@ -158,6 +159,8 @@ export interface Ledger {
   submitEntries(line: string, choice?: EntriesChoice): Promise<SubmitEntriesResult>
   /** Операции по дням, сначала новые. */
   days(): ReadonlyArray<DayGroup>
+  /** Расходы с отметкой "Налоговый вычет" по месяцам, сначала новые. */
+  deductions(): ReadonlyArray<DeductionGroup>
   /** Поиск по ленте: подстрока в описании или сумме, при необходимости — только в выбранных категориях. */
   search(query: string, categoryIds?: ReadonlyArray<string>): SearchSummary
   operation(id: string): OperationView | undefined
@@ -276,6 +279,7 @@ export const openLedger = async (options: LedgerOptions): Promise<Ledger> => {
     previewEntries: (line, choice) => previewEntries(ctx, line, choice),
     submitEntries: (line, choice) => submitEntries(ctx, line, choice),
     days: () => listDays(ctx),
+    deductions: () => deductionList(ctx),
     search: (query, categoryIds) => searchOperations(ctx, query, categoryIds),
     operation: (id) => {
       const record = records.get("operations", id)

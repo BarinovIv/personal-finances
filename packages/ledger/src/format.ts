@@ -58,3 +58,7 @@ export const dayLabel = (date: IsoDate, today: IsoDate): string => {
   if (date === addDays(today, -1)) return "Вчера"
   return dayMonth(date, today)
 }
+
+/** "Сентябрь 2026". */
+export const monthLabel = ({ year, month }: { year: number; month: number }): string =>
+  `${MONTHS_NOMINATIVE[month - 1]} ${year}`

@@ -96,6 +96,11 @@ describe("полная резервная копия", () => {
       JSON.stringify({ ...backup, records: [{ ...record, data: { ...record.data, date: "2026-02-31" } }] }),
       JSON.stringify({ ...backup, records: [{ ...record, data: { ...record.data, amount: 0 } }] }),
       JSON.stringify({ ...backup, records: [{ ...record, data: { ...record.data, categoryId: "нет-категории" } }] }),
+      JSON.stringify({ ...backup, records: [{ ...record, data: { ...record.data, photos: ["не-фото"] } }] }),
+      JSON.stringify({
+        ...backup,
+        records: [{ ...record, data: { ...record.data, kind: "income", deduction: true } }]
+      }),
       JSON.stringify({ ...backup, meta: { password: "секрет" } }),
       JSON.stringify({ ...backup, outbox: ["operations:нет"] })
     ]

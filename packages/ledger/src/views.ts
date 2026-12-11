@@ -31,6 +31,10 @@ export interface OperationView {
   readonly dueDate: IsoDate | null
   readonly repaymentOf: string | null
   readonly recurringId: string | null
+  /** Расход входит в налоговый вычет. */
+  readonly deduction: boolean
+  /** Фотографии чека или документа: data URL. */
+  readonly photos: ReadonlyArray<string>
   /** Отсутствующее поле означает подтверждённую операцию. */
   readonly pending?: boolean
   readonly createdAt: number

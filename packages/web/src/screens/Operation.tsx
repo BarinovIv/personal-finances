@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks"
 import { CategoryBadge } from "../components/CategoryBadge"
 import { CategoryGrid } from "../components/CategoryGrid"
 import { Header } from "../components/Header"
+import { OpPhotos } from "../components/OpPhotos"
 import { kindLabel, OperationBadge, operationTitle } from "../components/OperationBadge"
 import { signedAmount } from "../components/OperationRow"
 import { RecurringAmountSheet } from "../components/RecurringOperation"
@@ -209,6 +210,10 @@ const ViewCard = ({ ledger, op, onEdit, editor }: { ledger: Ledger; op: Operatio
     const error = await confirmRecurringOperation(ledger, op)
     if (error) showToast({ text: error })
   }
+  const toggleDeduction = async () => {
+    const result = await ledger.updateOperation(op.id, { deduction: !op.deduction })
+    if (!result.ok) showToast({ text: "Не удалось сохранить. Попробуйте ещё раз." })
+  }
   const repeat = async () => {
     if (repeatPending.current || editor?.dirty || editor?.saving) {
       return
@@ -357,7 +362,18 @@ const ViewCard = ({ ledger, op, onEdit, editor }: { ledger: Ledger; op: Operatio
               </span>
             </a>
           )}
+          {op.kind === "expense" && (
+            <button type="button" class="row row-button check-row" role="checkbox" aria-checked={op.deduction} onClick={() => void toggleDeduction()}>
+              <span class="row-main">
+                <span class="row-title">Налоговый вычет</span>
+              </span>
+              <span class={`check-mark${op.deduction ? " on" : ""}`} aria-hidden="true">
+                <CheckIcon size={14} />
+              </span>
+            </button>
+          )}
         </div>
+        {op.kind === "expense" && <OpPhotos ledger={ledger} op={op} />}
         {editor?.error && <div class="hint error" role="alert">{editor.error}</div>}
         {movement && <p class="section-footer">Не расход и не доход: в итоги расходов, доходов и категорий не попадает, но меняет свободные деньги.</p>}
         {info && <RefundsList ledger={ledger} info={info} onOpenForm={() => setRefundOpen(true)} />}

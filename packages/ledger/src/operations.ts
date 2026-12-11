@@ -1,6 +1,7 @@
 import { isIsoDate, isMovement, parentOperation, type IsoDate, type OperationData } from "@fin/domain"
 import { suggestCategory } from "./categorize"
 import type { LedgerContext } from "./context"
+import { newestFirst } from "./helpers"
 import { limitWarnings, type LimitWarning } from "./limits"
 import { movementUpdateProblem } from "./movements"
 import { writeUndoable, type Undo } from "./undo"
@@ -16,6 +17,10 @@ export interface OperationPatch {
   readonly person?: string
   /** Только у долга; null очищает дату возврата. */
   readonly dueDate?: IsoDate | null
+  /** Только у расхода. */
+  readonly deduction?: boolean
+  /** Только у расхода; список фотографий заменяется целиком. */
+  readonly photos?: ReadonlyArray<string>
 }
 
 export type UpdateProblem =
@@ -86,11 +91,18 @@ export const updateOperation = async (ctx: LedgerContext, id: string, patch: Ope
     ((current.kind !== "lent" && current.kind !== "borrowed") || (patch.dueDate !== null && !isIsoDate(patch.dueDate)))) {
     return { ok: false, problem: "bad-due-date" }
   }
-  const { dueDate: currentDueDate, ...withoutDueDate } = current
+  const { dueDate: currentDueDate, deduction: currentDeduction, photos: currentPhotos, ...rest } = current
+  // дата возврата, вычет и фотографии собираются заново из текущих значений и патча
   const dueDate = patch.dueDate === undefined ? currentDueDate : patch.dueDate
+  // вычет и фотографии живут только у расхода: чужой патч молча игнорируется, как человек у не-долга
+  const deduction =
+    current.kind === "expense" && patch.deduction !== undefined ? patch.deduction : currentDeduction === true
+  const photos = current.kind === "expense" && patch.photos !== undefined ? [...patch.photos] : currentPhotos ?? []
   const next: OperationData = {
-    ...withoutDueDate,
+    ...rest,
     ...(dueDate ? { dueDate } : {}),
+    ...(deduction ? { deduction: true } : {}),
+    ...(photos.length > 0 ? { photos } : {}),
     ...(patch.amount !== undefined ? { amount: patch.amount, ...(current.pending ? { pending: false } : {}) } : {}),
     ...(patch.description !== undefined ? { description: patch.description.trim() } : {}),
     ...(categoryId !== undefined ? { categoryId } : {}),
@@ -171,7 +183,7 @@ export const refundsOf = (ctx: LedgerContext, expenseId: string): RefundsInfo | 
   const items = ctx
     .operations()
     .filter((r) => r.data.refundOf === expenseId)
-    .sort((a, b) => (a.data.date === b.data.date ? b.data.createdAt - a.data.createdAt : a.data.date < b.data.date ? 1 : -1))
+    .sort((a, b) => newestFirst(a.data, b.data))
     .map((r) => ctx.toView(r))
   const refunded = items.reduce((sum, r) => sum + r.amount, 0)
   return { refunded, remaining: record.data.amount - refunded, items }

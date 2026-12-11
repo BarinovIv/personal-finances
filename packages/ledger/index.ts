@@ -38,6 +38,7 @@ export type {
   UpdateResult
 } from "./src/operations"
 export type { DashboardDebt, DashboardDebtGroup, DashboardDebts, DebtsOverview, DebtView, PersonDebts } from "./src/debts"
+export type { DeductionGroup } from "./src/deductions"
 export type { MovementInput, MovementProblem, MovementResult, RepaymentsInfo } from "./src/movements"
 export { dayLabel, dayMonth, OPERATION_KIND_TEXT } from "./src/format"
 export type { LimitWarning } from "./src/limits"

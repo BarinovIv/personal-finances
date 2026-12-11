@@ -7,10 +7,11 @@ import { LargeTitle } from "../components/LargeTitle"
 import { SwipeBack } from "../components/SwipeBack"
 import { SyncBadge } from "../components/SyncBadge"
 import { lastActive } from "../format"
-import { CalendarIcon, DebtIcon, DownloadIcon, ForwardIcon, GridIcon, LogoutIcon, LoopIcon, NewsIcon, PhoneIcon, SlidersIcon, StarIcon } from "../icons"
+import { CalendarIcon, DebtIcon, DownloadIcon, ForwardIcon, GridIcon, LogoutIcon, LoopIcon, NewsIcon, PhoneIcon, SfSymbol, SlidersIcon, StarIcon } from "../icons"
 import { goBack, useLedgerVersion } from "../state"
 import { CategoriesSection } from "./Categories"
 import { DebtsSection } from "./Debts"
+import { DeductionSection } from "./Deduction"
 import { GoalsSection } from "./Goals"
 import { RecurringSection } from "./Recurring"
 import { WhatsNewSection } from "./WhatsNew"
@@ -20,7 +21,7 @@ import { UsersSection } from "./Users"
 import { authErrorText } from "./Login"
 import { DataTransfer } from "./DataTransfer"
 
-export type SettingsSub = "paydays" | "recurring" | "categories" | "goals" | "debts" | "export" | "devices" | "news" | "password" | "users" | "timezone"
+export type SettingsSub = "paydays" | "recurring" | "categories" | "goals" | "debts" | "deduction" | "export" | "devices" | "news" | "password" | "users" | "timezone"
 
 const Paydays = ({ ledger }: { ledger: Ledger }) => {
   const current = ledger.settings().paydays.join(", ")
@@ -138,6 +139,7 @@ const SUB_TITLE: Record<SettingsSub, string> = {
   categories: "Категории",
   goals: "Цели",
   debts: "Долги",
+  deduction: "Налоговый вычет",
   export: "Импорт и выгрузка",
   devices: "Устройства",
   news: "Что нового",
@@ -162,6 +164,7 @@ const SUB_ICON: Record<SettingsSub, { icon: ComponentChildren; color: string }> 
   categories: { icon: <GridIcon />, color: "orange" },
   goals: { icon: <StarIcon />, color: "teal" },
   debts: { icon: <DebtIcon />, color: "purple" },
+  deduction: { icon: <SfSymbol name="briefcase_fill" size={18} />, color: "teal" },
   export: { icon: <DownloadIcon />, color: "blue" },
   devices: { icon: <PhoneIcon />, color: "gray" },
   news: { icon: <NewsIcon />, color: "pink" },
@@ -173,7 +176,7 @@ const SUB_ICON: Record<SettingsSub, { icon: ComponentChildren; color: string }> 
 /** Группы меню, как в «Настройках» iOS: учёт отдельно, данные и устройства отдельно. */
 const MENU_GROUPS: ReadonlyArray<ReadonlyArray<SettingsSub>> = [
   ["paydays", "recurring", "categories"],
-  ["goals", "debts"],
+  ["goals", "debts", "deduction"],
   ["timezone", "export", "devices", "password"],
   ["news"]
 ]
@@ -254,6 +257,12 @@ export const SettingsScreen = (props: {
       return (
         <SettingsSubPage sub="debts">
           <DebtsSection ledger={props.ledger} />
+        </SettingsSubPage>
+      )
+    case "deduction":
+      return (
+        <SettingsSubPage sub="deduction">
+          <DeductionSection ledger={props.ledger} />
         </SettingsSubPage>
       )
     case "export":

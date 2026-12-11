@@ -1,4 +1,16 @@
-import { isIsoDate, isTimeZone, recordKey, SETTINGS_ID, STARTER_CATEGORIES, type CategoryData, type GoalData, type OperationData, type RecurringData, type SettingsData } from "@fin/domain"
+import {
+  isIsoDate,
+  isPhoto,
+  isTimeZone,
+  recordKey,
+  SETTINGS_ID,
+  STARTER_CATEGORIES,
+  type CategoryData,
+  type GoalData,
+  type OperationData,
+  type RecurringData,
+  type SettingsData
+} from "@fin/domain"
 import { RECURRING_SEEN_PREFIX } from "../constants"
 import { BACKUP_FORMAT, BACKUP_MAX_TIMESTAMP, BACKUP_OPERATION_FIELDS, BACKUP_VERSION } from "./constants"
 import type { BackupData, BackupPlan, BackupRecord, BackupSnapshot } from "./types"
@@ -21,19 +33,32 @@ export const backupOperation = (value: unknown): value is OperationData => {
   if (!(value.refundOf === null || backupString(value.refundOf)) || !(value.recurringId === null || backupString(value.recurringId))) return false
   if (!(value.pending === undefined || typeof value.pending === "boolean") || !optionalString(value.goalId) || !optionalString(value.person) || !optionalString(value.repaymentOf)) return false
   if (value.dueDate !== undefined && (!backupDate(value.dueDate) || (value.kind !== "lent" && value.kind !== "borrowed"))) return false
+  if (!(value.deduction === undefined || typeof value.deduction === "boolean")) return false
+  if (!(value.photos === undefined || (Array.isArray(value.photos) && value.photos.every(isPhoto)))) return false
   if (value.pending && (!value.recurringId || !categoryKind(value.kind))) return false
   if (value.recurringId && !categoryKind(value.kind)) return false
   if (value.recurringDate !== undefined && (!backupDate(value.recurringDate) || !value.recurringId)) return false
   switch (value.kind) {
-    case "expense":
-    case "income": return backupString(value.categoryId) && value.refundOf === null && value.goalId === undefined && value.person === undefined && value.repaymentOf === undefined
-    case "refund": return backupString(value.refundOf) && backupString(value.categoryId) && value.goalId === undefined && value.person === undefined && value.repaymentOf === undefined
+    case "expense": return backupString(value.categoryId) && value.refundOf === null && value.goalId === undefined
+      && value.person === undefined && value.repaymentOf === undefined
+    case "income": return backupString(value.categoryId) && value.refundOf === null && value.goalId === undefined
+      && value.person === undefined && value.repaymentOf === undefined && value.deduction === undefined
+      && value.photos === undefined
+    case "refund": return backupString(value.refundOf) && backupString(value.categoryId) && value.goalId === undefined
+      && value.person === undefined && value.repaymentOf === undefined && value.deduction === undefined
+      && value.photos === undefined
     case "saved":
-    case "withdrawn": return value.categoryId === "" && backupString(value.goalId) && value.refundOf === null && value.repaymentOf === undefined && value.person === undefined
+    case "withdrawn": return value.categoryId === "" && backupString(value.goalId) && value.refundOf === null
+      && value.repaymentOf === undefined && value.person === undefined && value.deduction === undefined
+      && value.photos === undefined
     case "lent":
-    case "borrowed": return value.categoryId === "" && backupString(value.person) && value.person.trim().length > 0 && value.refundOf === null && value.goalId === undefined && value.repaymentOf === undefined
+    case "borrowed": return value.categoryId === "" && backupString(value.person) && value.person.trim().length > 0
+      && value.refundOf === null && value.goalId === undefined && value.repaymentOf === undefined
+      && value.deduction === undefined && value.photos === undefined
     case "repaid-to-me":
-    case "repaid-by-me": return value.categoryId === "" && backupString(value.repaymentOf) && value.refundOf === null && value.goalId === undefined && value.person === undefined
+    case "repaid-by-me": return value.categoryId === "" && backupString(value.repaymentOf) && value.refundOf === null
+      && value.goalId === undefined && value.person === undefined && value.deduction === undefined
+      && value.photos === undefined
     default: return false
   }
 }

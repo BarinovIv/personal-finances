@@ -1,10 +1,12 @@
 import { dateParts, type IsoDate, type Period, type PeriodMode } from "@fin/domain"
-import { MONTHS_GENITIVE, MONTHS_NOMINATIVE, MONTHS_SHORT } from "./format"
+import { monthLabel, MONTHS_GENITIVE, MONTHS_NOMINATIVE, MONTHS_SHORT } from "./format"
 
 /** «Сентябрь 2026» или «20 сентября – 4 октября». */
 export const periodLabel = (mode: PeriodMode, period: Period, today: IsoDate): string => {
   const s = dateParts(period.start)
-  if (mode === "month") return `${MONTHS_NOMINATIVE[s.month - 1]} ${s.year}`
+  if (mode === "month") {
+    return monthLabel(s)
+  }
   const e = dateParts(period.end)
   const thisYear = dateParts(today).year
   const withYear = s.year !== e.year || s.year !== thisYear

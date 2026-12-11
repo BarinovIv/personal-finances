@@ -1,5 +1,12 @@
 import type { IsoDate } from "./dates"
 
+/** Фотография расхода хранится как data URL изображения, например "data:image/jpeg;base64,...". */
+const PHOTO_PREFIX = "data:image/"
+
+/** После префикса должны остаться данные, а не голый тип вроде "png". */
+export const isPhoto = (value: unknown): value is string =>
+  typeof value === "string" && value.startsWith(PHOTO_PREFIX) && value.length > PHOTO_PREFIX.length + 4
+
 /**
  * Всё, что синхронизируется, — записи с временем последней правки и признаком удаления (ADR-0001).
  * Удаление — тоже правка: запись остаётся с `deleted: true`.
@@ -63,6 +70,13 @@ export interface OperationData {
   readonly dueDate?: IsoDate
   /** Для погашения («Мне вернули», «Я вернул») — его долг: операция «Одолжил» или «Занял». */
   readonly repaymentOf?: string
+  /**
+   * Дальше — поля расхода. Необязательны: у записей, созданных до их появления, и у не-расходов полей нет.
+   * Расход входит в налоговый вычет.
+   */
+  readonly deduction?: boolean
+  /** Фотографии чека или документа: data URL. Нет поля — фотографий нет. */
+  readonly photos?: ReadonlyArray<string>
 }
 
 export interface CategoryData {
