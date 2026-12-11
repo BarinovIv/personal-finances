@@ -1783,6 +1783,12 @@ select.text-input {
   animation: fin-check 0.45s var(--spring-bouncy);
 }
 
+/* Тап по строке с чекбоксом не выделяет её текст */
+.check-row {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .check-row[aria-checked="true"] .row-title {
   font-weight: 600;
 }
@@ -3514,6 +3520,11 @@ html.vt-backward::view-transition-new(root) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 8px;
+}
+
+/* Дополнительный зазор после миниатюр, чтобы они не липли к кнопке добавления */
+.photo-grid + .card-list {
+  margin-top: 4px;
 }
 
 .photo-thumb {
