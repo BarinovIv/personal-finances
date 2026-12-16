@@ -92,12 +92,16 @@ describe("автокатегоризация", () => {
     expect(ledger.preview("тишка 500").problems).toEqual(["no-category"])
   })
 
-  it("категория дохода не подставляется в расход, и наоборот", async () => {
+  it("категория дохода не подставляется в расход, а описание прошлого дохода само распознаётся доходом", async () => {
     const { ledger } = await makeLedger()
     await add(ledger, "+тишка 5000", { categoryId: categoryId(ledger, "Подработка") })
-    expect(ledger.preview("тишка 500").categoryId).toBeNull()
+    expect(ledger.preview("тишка 500")).toMatchObject({
+      kind: "income",
+      categoryId: categoryId(ledger, "Подработка"),
+      problems: []
+    })
+    // нераспознанный доход категории не получает
     expect(ledger.preview("+кофе 100").categoryId).toBeNull()
-    expect(ledger.preview("зарплата 100").categoryId).toBeNull()
   })
 
   it("предпросмотр говорит, откуда категория", async () => {

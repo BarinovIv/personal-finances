@@ -392,3 +392,67 @@ describe("несколько операций одной строкой", () => 
     expect(ledger.days()).toEqual([])
   })
 })
+
+describe("доход распознаётся без \"+\"", () => {
+  it.each([
+    ["кешбек 500", "Прочие доходы"],
+    ["кэшбэк 350", "Прочие доходы"],
+    ["зарплата 150000", "Зарплата"],
+    ["продал диван 3000", "Подработка"],
+    ["подарок деньгами 1000", "Прочие доходы"]
+  ])("\"%s\" — доход в \"%s\" по словарю", async (line, category) => {
+    const { ledger } = await makeLedger()
+    expect(ledger.preview(line)).toMatchObject({
+      kind: "income",
+      categoryId: categoryId(ledger, category),
+      problems: []
+    })
+  })
+
+  it("расходы с обычными описаниями остаются расходами", async () => {
+    const { ledger } = await makeLedger()
+    expect(ledger.preview("подарок 500")).toMatchObject({ kind: "expense", categoryId: categoryId(ledger, "Подарки") })
+    expect(ledger.preview("кофе 300")).toMatchObject({ kind: "expense", categoryId: categoryId(ledger, "Кафе") })
+    expect(ledger.preview("абвгд 500").kind).toBe("expense")
+  })
+
+  it("после \"+\" то же описание остаётся доходом и без него", async () => {
+    const { ledger } = await makeLedger()
+    await add(ledger, "+тишка 500", { categoryId: categoryId(ledger, "Прочие доходы") })
+    expect(ledger.preview("тишка 300")).toMatchObject({
+      kind: "income",
+      categoryId: categoryId(ledger, "Прочие доходы")
+    })
+  })
+
+  it("расход после дохода с тем же описанием возвращает описанию вид расхода", async () => {
+    const { ledger, clock } = await makeLedger()
+    await add(ledger, "+тишка 500", { categoryId: categoryId(ledger, "Прочие доходы") })
+    clock.advance(60_000)
+    // расход с распознанным описанием строкой не ввести — он приходит из импорта
+    const imported = "Дата;Вид;Описание;Категория;Сумма;Регулярная;Исходная операция;Человек\r\n" +
+      "28.09.2026;расход;тишка;Прочее;300,00;;;\r\n"
+    expect(await ledger.importCsv(imported)).toMatchObject({ ok: true, added: 1 })
+    expect(ledger.preview("тишка 200").kind).toBe("expense")
+  })
+
+  it("удалённый доход перестаёт делать описание доходом", async () => {
+    const { ledger } = await makeLedger()
+    const saved = await ledger.submit("+тишка 500", { categoryId: categoryId(ledger, "Прочие доходы") })
+    if (!saved.ok) throw new Error("не сохранилась")
+    expect(ledger.preview("тишка 300").kind).toBe("income")
+    await ledger.deleteOperation(saved.operation.id)
+    expect(ledger.preview("тишка 300").kind).toBe("expense")
+  })
+
+  it("в строке каждая операция распознаётся сама: соседние суммы и \"+\" не мешают", async () => {
+    const { ledger } = await makeLedger()
+    expect(
+      ledger.previewEntries("кешбек 500 + 150 кофе 200 +подработка 1000").map((p) => [p.kind, p.description, p.amount])
+    ).toEqual([
+      ["income", "кешбек", 65000],
+      ["expense", "кофе", 20000],
+      ["income", "подработка", 100000]
+    ])
+  })
+})

@@ -1,6 +1,6 @@
 import { addDays, type IsoDate, type OperationData } from "@fin/domain"
 import { parseEntryLine, parseEntryLines, type EntryProblem, type ParsedEntryLine } from "@fin/entry-line"
-import { suggestCategory, type CategorySource } from "./categorize"
+import { recognizesIncome, suggestCategory, type CategorySource } from "./categorize"
 import type { LedgerContext } from "./context"
 import { limitWarnings, type LimitWarning } from "./limits"
 import { writeUndoable, type Undo } from "./undo"
@@ -79,7 +79,12 @@ export const previewEntries = (ctx: LedgerContext, line: string, choice: Entries
 
 const previewParsed = (ctx: LedgerContext, parsed: ParsedEntryLine, choice: EntryChoice): EntryPreview => {
   const date = choice.date ?? addDays(ctx.today(), parsed.dateShift)
-  const allowed = (id: string) => ctx.allowed(id, parsed.kind)
+  // доход задаёт "+", но описание прошлого дохода или доходное слово словаря распознаётся и без него
+  const kind =
+    parsed.kind === "income" || recognizesIncome(parsed.description, ctx.history(), (id) => ctx.allowed(id, "income"))
+      ? "income"
+      : "expense"
+  const allowed = (id: string) => ctx.allowed(id, kind)
 
   let categoryId: string | null = null
   let categorySource: CategorySource | null = null
@@ -87,7 +92,7 @@ const previewParsed = (ctx: LedgerContext, parsed: ParsedEntryLine, choice: Entr
     categoryId = choice.categoryId
     categorySource = "manual"
   } else {
-    const suggestion = suggestCategory(parsed.description, parsed.kind, ctx.history(), allowed)
+    const suggestion = suggestCategory(parsed.description, kind, ctx.history(), allowed)
     if (suggestion) {
       categoryId = suggestion.categoryId
       categorySource = suggestion.source
@@ -97,7 +102,7 @@ const previewParsed = (ctx: LedgerContext, parsed: ParsedEntryLine, choice: Entr
   const problems: Array<EntryPreviewProblem> = [...parsed.problems]
   if (categoryId === null) problems.push("no-category")
   return {
-    kind: parsed.kind,
+    kind,
     amount: parsed.amount,
     description: parsed.description,
     date,

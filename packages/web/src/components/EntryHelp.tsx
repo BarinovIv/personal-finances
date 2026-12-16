@@ -59,6 +59,9 @@ export const EntryHelp = ({ onClose }: { onClose: () => void }) => {
             <dd>
               <code>+зарплата 95к</code>
               <span class="entry-help-note">"+" перед описанием дохода; следующие суммы с тем же описанием тоже доходы.</span>
+              <span class="entry-help-note">
+                <code>кешбэк 350</code> — доход и без плюса: доходные слова и прошлые описания распознаются сами.
+              </span>
             </dd>
             <dt>Суммы</dt>
             <dd>

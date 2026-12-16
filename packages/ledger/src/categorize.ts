@@ -50,7 +50,7 @@ interface Choice {
 }
 
 /** Операция, по которой учится подстановка. */
-export interface HistoryEntry {
+interface HistoryEntry {
   readonly kind: CategoryKind
   readonly description: string
   readonly categoryId: string
@@ -106,29 +106,56 @@ export const suggestCategory = (
     const byWord = pick(history.word(kind, w)?.categoryId, "history")
     if (byWord) return byWord
   }
+  return dictionaryCategory(description, allowed)
+}
 
+/** Категория словаря: фразы, отдельные слова, затем начало слова («продуктовый» → «продукт»). */
+const dictionaryCategory = (description: string, allowed: (categoryId: string) => boolean): Suggestion | null => {
   const dict = dictionary()
+  const words = stems(description)
   for (const phrase of dict.phrases) {
-    if (containsRun(words, phrase.stems)) {
-      const found = pick(phrase.categoryId, "dictionary")
-      if (found) return found
+    if (containsRun(words, phrase.stems) && allowed(phrase.categoryId)) {
+      return { categoryId: phrase.categoryId, source: "dictionary" }
     }
   }
   for (const w of words) {
     for (const categoryId of dict.words.get(w) ?? []) {
-      const found = pick(categoryId, "dictionary")
-      if (found) return found
+      if (allowed(categoryId)) {
+        return { categoryId, source: "dictionary" }
+      }
     }
   }
   // «продуктовый» → «продукт»: начало слова, если основа из словаря достаточно длинная
   for (const w of words) {
     for (const [stem, categoryIds] of dict.words) {
-      if (stem.length < 5 || !w.startsWith(stem)) continue
+      if (stem.length < 5 || !w.startsWith(stem)) {
+        continue
+      }
       for (const categoryId of categoryIds) {
-        const found = pick(categoryId, "dictionary")
-        if (found) return found
+        if (allowed(categoryId)) {
+          return { categoryId, source: "dictionary" }
+        }
       }
     }
   }
   return null
+}
+
+/**
+ * Описание само распознаётся как доход: последняя операция с этим описанием была доходом
+ * или словарь подсказывает доходную категорию. `allowed` — доступные доходные категории.
+ */
+export const recognizesIncome = (
+  description: string,
+  history: History,
+  allowed: (categoryId: string) => boolean
+): boolean => {
+  const income = history.description("income", description)
+  if (income) {
+    const expense = history.description("expense", description)
+    if (!expense || income.at >= expense.at) {
+      return true
+    }
+  }
+  return dictionaryCategory(description, allowed) !== null
 }
