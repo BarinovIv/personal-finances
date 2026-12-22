@@ -2,6 +2,7 @@ import { MAX_CASHBACKS, type Ledger } from "@fin/ledger"
 import type { JSX } from "preact"
 import { createPortal } from "preact/compat"
 import { useEffect, useRef, useState } from "preact/hooks"
+import { LargeTitle } from "../components/LargeTitle"
 import { Sheet } from "../components/Sheet"
 import { CloseIcon, PlusIcon, TrashIcon } from "../icons"
 import { compressPhoto } from "../photos"
@@ -9,11 +10,11 @@ import { useLedgerVersion } from "../state"
 import { showToast } from "../toast"
 
 /**
- * Раздел «Кэшбэк»: скриншоты условий кэшбэка карт на текущий месяц. Сетка миниатюр,
- * полноэкранный просмотр с удалением и добавление с камеры или из галереи.
+ * Вкладка «Кэшбэк»: скриншоты условий кэшбэка карт на текущий месяц. Карточки на всю ширину —
+ * банк и категории видны без нажатия, нажатие открывает полноэкранный просмотр с удалением.
  * С наступлением нового месяца скриншоты удаляются, и список начинается с чистого листа (ADR-0010).
  */
-export const CashbackSection = ({ ledger }: { ledger: Ledger }) => {
+export const CashbackScreen = ({ ledger }: { ledger: Ledger }) => {
   useLedgerVersion(ledger)
   const cashbacks = ledger.cashbacks()
   const [adding, setAdding] = useState(false)
@@ -81,73 +82,75 @@ export const CashbackSection = ({ ledger }: { ledger: Ledger }) => {
   const viewed = viewing !== null ? cashbacks[viewing] : undefined
 
   return (
-    <section class="section">
-      {cashbacks.length > 0 && (
-        <div class="photo-grid">
-          {cashbacks.map((cashback, index) => (
-            <button
-              type="button"
-              class="photo-thumb"
-              key={cashback.id}
-              aria-label={`Скриншот ${index + 1}`}
-              onClick={() => setViewing(index)}
-            >
-              <img src={cashback.image} alt="" loading="lazy" />
-            </button>
-          ))}
-        </div>
-      )}
-      <div class="card-list">
-        <button type="button" class="row row-button action-row" onClick={() => setAdding(true)}>
-          <PlusIcon size={18} />
-          <span>Добавить скриншот</span>
-        </button>
-      </div>
-      <p class="section-footer">
-        Снимите в банковском приложении условия кэшбэка каждой карты — по ним видно, какой картой платить. Банк меняет
-        категории раз в месяц: с наступлением нового месяца скриншоты удалятся, и останется добавить свежие.
-      </p>
-      <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onPick} />
-      <input ref={gallery} type="file" accept="image/*" hidden onChange={onPick} />
-      {adding && (
-        <Sheet label="Добавление скриншота" onClose={() => setAdding(false)}>
-          {(close) => (
-            <div class="sheet-form">
-              <div class="sheet-title">Добавить скриншот</div>
-              <div class="stacked-actions">
-                <button type="button" class="secondary-button" onClick={() => pick(camera.current)}>
-                  Снять скриншот
-                </button>
-                <button type="button" class="secondary-button" onClick={() => pick(gallery.current)}>
-                  Из галереи
-                </button>
-                <button type="button" class="secondary-button" onClick={close}>
-                  Отмена
-                </button>
-              </div>
-            </div>
-          )}
-        </Sheet>
-      )}
-      {viewed && createPortal(
-        <div class="photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
-          <img src={viewed.image} alt="" />
-          <div class="photo-viewer-actions">
-            <button type="button" class="photo-viewer-button" aria-label="Закрыть" onClick={() => setViewing(null)}>
-              <CloseIcon size={20} />
-            </button>
-            <button
-              type="button"
-              class="photo-viewer-button"
-              aria-label="Удалить скриншот"
-              onClick={() => void remove(viewed.id)}
-            >
-              <TrashIcon size={20} />
-            </button>
+    <LargeTitle title="Кэшбэк">
+      <section class="section">
+        {cashbacks.length > 0 && (
+          <div class="cashback-list">
+            {cashbacks.map((cashback, index) => (
+              <button
+                type="button"
+                class="cashback-shot"
+                key={cashback.id}
+                aria-label={`Скриншот ${index + 1}`}
+                onClick={() => setViewing(index)}
+              >
+                <img src={cashback.image} alt="" loading="lazy" />
+              </button>
+            ))}
           </div>
-        </div>,
-        document.body
-      )}
-    </section>
+        )}
+        <div class="card-list">
+          <button type="button" class="row row-button action-row" onClick={() => setAdding(true)}>
+            <PlusIcon size={18} />
+            <span>Добавить скриншот</span>
+          </button>
+        </div>
+        <p class="section-footer">
+          Снимите в банковском приложении условия кэшбэка каждой карты — по ним видно, какой картой платить. Банк меняет
+          категории раз в месяц: с наступлением нового месяца скриншоты удалятся, и останется добавить свежие.
+        </p>
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onPick} />
+        <input ref={gallery} type="file" accept="image/*" hidden onChange={onPick} />
+        {adding && (
+          <Sheet label="Добавление скриншота" onClose={() => setAdding(false)}>
+            {(close) => (
+              <div class="sheet-form">
+                <div class="sheet-title">Добавить скриншот</div>
+                <div class="stacked-actions">
+                  <button type="button" class="secondary-button" onClick={() => pick(camera.current)}>
+                    Снять скриншот
+                  </button>
+                  <button type="button" class="secondary-button" onClick={() => pick(gallery.current)}>
+                    Из галереи
+                  </button>
+                  <button type="button" class="secondary-button" onClick={close}>
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            )}
+          </Sheet>
+        )}
+        {viewed && createPortal(
+          <div class="photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
+            <img src={viewed.image} alt="" />
+            <div class="photo-viewer-actions">
+              <button type="button" class="photo-viewer-button" aria-label="Закрыть" onClick={() => setViewing(null)}>
+                <CloseIcon size={20} />
+              </button>
+              <button
+                type="button"
+                class="photo-viewer-button"
+                aria-label="Удалить скриншот"
+                onClick={() => void remove(viewed.id)}
+              >
+                <TrashIcon size={20} />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+      </section>
+    </LargeTitle>
   )
 }

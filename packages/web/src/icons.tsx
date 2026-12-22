@@ -17,10 +17,12 @@ export const SfSymbol = (props: { name: SymbolName; size?: number; label?: strin
   )
 }
 
-/* Таббар, как в iOS, — заливные варианты: «square.and.pencil», «chart.pie», «gearshape». */
+/* Таббар, как в iOS, — заливные варианты: «square.and.pencil», «chart.pie», «creditcard», «gearshape». */
 export const PenIcon = () => <SfSymbol name="square_pencil_fill" size={25} />
 
 export const ChartIcon = () => <SfSymbol name="chart_pie_fill" size={25} />
+
+export const CardIcon = () => <SfSymbol name="creditcard_fill" size={25} />
 
 export const SlidersIcon = () => <SfSymbol name="gear_alt_fill" size={25} />
 

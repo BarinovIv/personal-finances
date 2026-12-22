@@ -584,7 +584,7 @@ a {
 .tabbar {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   width: min(100%, 360px);
   height: 64px;
   padding: 4px;
@@ -596,7 +596,7 @@ a {
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc((100% - 8px) / 3);
+  width: calc((100% - 8px) / 4);
   border-radius: 28px;
   background: var(--glass-lens);
   transform: translateX(calc(var(--tab-index, 0) * 100%));
@@ -3525,6 +3525,33 @@ html.vt-backward::view-transition-new(root) {
 /* Дополнительный зазор после миниатюр, чтобы они не липли к кнопке добавления */
 .photo-grid + .card-list {
   margin-top: 4px;
+}
+
+/* Скриншоты кэшбэка: карточки на всю ширину — банк и категории видны без нажатия */
+.cashback-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cashback-list + .card-list {
+  margin-top: 12px;
+}
+
+.cashback-shot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--fill);
+}
+
+.cashback-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .photo-thumb {

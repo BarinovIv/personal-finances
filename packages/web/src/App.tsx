@@ -1,7 +1,8 @@
 import type { DeviceState } from "@fin/sync"
 import type { ComponentChildren } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks"
-import { ChartIcon, PenIcon, SlidersIcon } from "./icons"
+import { CardIcon, ChartIcon, PenIcon, SlidersIcon } from "./icons"
+import { CashbackScreen } from "./screens/Cashback"
 import { DashboardScreen } from "./screens/Dashboard"
 import { EntryScreen } from "./screens/Entry"
 import { GoalScreen } from "./screens/Goal"
@@ -12,10 +13,10 @@ import { auth, dashboardMemory, getServices, navigate, refreshOtherTabs, useRout
 import { ToastHost } from "./toast"
 import { TabView } from "./tabActivity"
 
-type Tab = "entry" | "dashboard" | "settings"
+type Tab = "entry" | "dashboard" | "cashback" | "settings"
 
 const SETTINGS_SUBS: ReadonlyArray<SettingsSub> = [
-  "paydays", "recurring", "categories", "goals", "debts", "deduction", "cashback",
+  "paydays", "recurring", "categories", "goals", "debts", "deduction",
   "export", "devices", "news", "password", "users", "timezone"
 ]
 
@@ -28,6 +29,7 @@ const settingsSubOf = (route: string): SettingsSub | null => {
 const TABS: ReadonlyArray<{ tab: Tab; href: string; label: string; icon: ComponentChildren }> = [
   { tab: "entry", href: "#/", label: "Ввод", icon: <PenIcon /> },
   { tab: "dashboard", href: "#/dashboard", label: "Дашборд", icon: <ChartIcon /> },
+  { tab: "cashback", href: "#/cashback", label: "Кэшбэк", icon: <CardIcon /> },
   { tab: "settings", href: "#/settings", label: "Настройки", icon: <SlidersIcon /> }
 ]
 
@@ -49,6 +51,9 @@ const TabBar = ({ current }: { current: Tab }) => (
 const tabOf = (route: string): Tab | null => {
   if (route === "/") return "entry"
   if (route.startsWith("/dashboard")) return "dashboard"
+  if (route.startsWith("/cashback")) {
+    return "cashback"
+  }
   if (route === "/settings") return "settings"
   return null
 }
@@ -89,6 +94,9 @@ const Main = ({ services, isOwner, onSignedOut, onSessionChanged, welcome }: {
       </TabView>
       <TabView active={tab === "dashboard"}>
         <DashboardScreen ledger={ledger} />
+      </TabView>
+      <TabView active={tab === "cashback"}>
+        <CashbackScreen ledger={ledger} />
       </TabView>
       <TabView active={tab === "settings"}>
         <SettingsScreen ledger={ledger} sync={sync} auth={auth} device={services.device} isOwner={isOwner} onSignedOut={onSignedOut} sub={null} />
