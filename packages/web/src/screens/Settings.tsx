@@ -10,6 +10,7 @@ import { lastActive } from "../format"
 import { CalendarIcon, DebtIcon, DownloadIcon, ForwardIcon, GridIcon, LogoutIcon, LoopIcon, NewsIcon, PhoneIcon, SfSymbol, SlidersIcon, StarIcon } from "../icons"
 import { goBack, useLedgerVersion } from "../state"
 import { CategoriesSection } from "./Categories"
+import { CashbackSection } from "./Cashback"
 import { DebtsSection } from "./Debts"
 import { DeductionSection } from "./Deduction"
 import { GoalsSection } from "./Goals"
@@ -21,7 +22,9 @@ import { UsersSection } from "./Users"
 import { authErrorText } from "./Login"
 import { DataTransfer } from "./DataTransfer"
 
-export type SettingsSub = "paydays" | "recurring" | "categories" | "goals" | "debts" | "deduction" | "export" | "devices" | "news" | "password" | "users" | "timezone"
+export type SettingsSub =
+  | "paydays" | "recurring" | "categories" | "goals" | "debts" | "deduction" | "cashback"
+  | "export" | "devices" | "news" | "password" | "users" | "timezone"
 
 const Paydays = ({ ledger }: { ledger: Ledger }) => {
   const current = ledger.settings().paydays.join(", ")
@@ -140,6 +143,7 @@ const SUB_TITLE: Record<SettingsSub, string> = {
   goals: "Цели",
   debts: "Долги",
   deduction: "Налоговый вычет",
+  cashback: "Кэшбэк",
   export: "Импорт и выгрузка",
   devices: "Устройства",
   news: "Что нового",
@@ -165,6 +169,7 @@ const SUB_ICON: Record<SettingsSub, { icon: ComponentChildren; color: string }> 
   goals: { icon: <StarIcon />, color: "teal" },
   debts: { icon: <DebtIcon />, color: "purple" },
   deduction: { icon: <SfSymbol name="briefcase_fill" size={18} />, color: "teal" },
+  cashback: { icon: <SfSymbol name="creditcard_fill" size={18} />, color: "blue" },
   export: { icon: <DownloadIcon />, color: "blue" },
   devices: { icon: <PhoneIcon />, color: "gray" },
   news: { icon: <NewsIcon />, color: "pink" },
@@ -176,7 +181,7 @@ const SUB_ICON: Record<SettingsSub, { icon: ComponentChildren; color: string }> 
 /** Группы меню, как в «Настройках» iOS: учёт отдельно, данные и устройства отдельно. */
 const MENU_GROUPS: ReadonlyArray<ReadonlyArray<SettingsSub>> = [
   ["paydays", "recurring", "categories"],
-  ["goals", "debts", "deduction"],
+  ["goals", "debts", "deduction", "cashback"],
   ["timezone", "export", "devices", "password"],
   ["news"]
 ]
@@ -263,6 +268,12 @@ export const SettingsScreen = (props: {
       return (
         <SettingsSubPage sub="deduction">
           <DeductionSection ledger={props.ledger} />
+        </SettingsSubPage>
+      )
+    case "cashback":
+      return (
+        <SettingsSubPage sub="cashback">
+          <CashbackSection ledger={props.ledger} />
         </SettingsSubPage>
       )
     case "export":

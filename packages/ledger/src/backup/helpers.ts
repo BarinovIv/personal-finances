@@ -5,6 +5,7 @@ import {
   recordKey,
   SETTINGS_ID,
   STARTER_CATEGORIES,
+  type CashbackData,
   type CategoryData,
   type GoalData,
   type OperationData,
@@ -66,6 +67,13 @@ export const backupCategory = (value: unknown): value is CategoryData => objectV
 export const backupRecurring = (value: unknown): value is RecurringData => objectValue(value) && onlyFields(value, ["kind", "description", "amount", "categoryId", "dayOfMonth", "startDate", "status", "position"]) && categoryKind(value.kind) && typeof value.description === "string" && backupMoney(value.amount) && backupString(value.categoryId) && backupMoney(value.dayOfMonth) && value.dayOfMonth <= 31 && backupDate(value.startDate) && (value.status === "active" || value.status === "paused" || value.status === "ended") && optionalPosition(value.position)
 export const backupSettings = (value: unknown): value is SettingsData => objectValue(value) && onlyFields(value, ["paydays", "timeZone"]) && Array.isArray(value.paydays) && value.paydays.length > 0 && value.paydays.every((day) => backupMoney(day) && day <= 31) && new Set(value.paydays).size === value.paydays.length && (value.timeZone === undefined || (typeof value.timeZone === "string" && isTimeZone(value.timeZone)))
 export const backupGoal = (value: unknown): value is GoalData => objectValue(value) && onlyFields(value, ["name", "icon", "target", "deadline", "archived", "createdAt"]) && backupString(value.name) && backupString(value.icon) && backupMoney(value.target) && (value.deadline === null || backupDate(value.deadline)) && typeof value.archived === "boolean" && backupTimestamp(value.createdAt)
+/**
+ * Скриншот кэшбэка: полные данные или заглушка удалённого без изображения `{ createdAt }` (ADR-0010),
+ * которую записывает сервер, когда скриншот пережил свой месяц.
+ */
+export const backupCashback = (value: unknown): value is CashbackData =>
+  objectValue(value) && onlyFields(value, ["image", "createdAt"]) && backupTimestamp(value.createdAt)
+  && (value.image === undefined || isPhoto(value.image))
 
 export const backupRecord = (value: unknown): value is BackupRecord => {
   if (!objectValue(value) || !onlyFields(value, ["collection", "id", "updatedAt", "deleted", "data"]) || !backupString(value.id) || !backupTimestamp(value.updatedAt) || typeof value.deleted !== "boolean") return false
@@ -75,6 +83,7 @@ export const backupRecord = (value: unknown): value is BackupRecord => {
     case "recurring": return backupRecurring(value.data)
     case "settings": return value.id === SETTINGS_ID && backupSettings(value.data)
     case "goals": return backupGoal(value.data)
+    case "cashbacks": return backupCashback(value.data)
     default: return false
   }
 }
@@ -162,7 +171,7 @@ export const planBackup = (snapshot: BackupSnapshot, text: string): BackupPlan =
   if (!snapshot.records.every(backupRecord)) return { ...empty, preview: { ok: false, problems: ["Текущие данные не прошли проверку формата."] } }
   const merged = new Map(snapshot.records.map((record) => [recordKey(record.collection, record.id), record]))
   const accepted: BackupRecord[] = []
-  const counts = { operations: 0, categories: 0, recurring: 0, settings: 0, goals: 0 }
+  const counts = { operations: 0, categories: 0, recurring: 0, settings: 0, goals: 0, cashbacks: 0 }
   let added = 0, updated = 0, unchanged = 0, skipped = 0
   const problems: string[] = []
   for (const record of backup.records) {

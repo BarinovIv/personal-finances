@@ -11,7 +11,7 @@ export const isPhoto = (value: unknown): value is string =>
  * Всё, что синхронизируется, — записи с временем последней правки и признаком удаления (ADR-0001).
  * Удаление — тоже правка: запись остаётся с `deleted: true`.
  */
-export type Collection = "operations" | "categories" | "recurring" | "settings" | "goals"
+export type Collection = "operations" | "categories" | "recurring" | "settings" | "goals" | "cashbacks"
 
 export interface SyncRecord<C extends Collection = Collection, D = unknown> {
   readonly collection: C
@@ -145,8 +145,20 @@ export interface GoalData {
 
 export const SETTINGS_ID = "settings"
 
+/** Скриншот кэшбэка: снимок условий кэшбэка карт на текущий месяц. */
+export interface CashbackData {
+  /**
+   * Снимок экрана: data URL изображения, как у фотографий расхода. Нет поля — заглушка удалённого
+   * скриншота: сервер стёр изображение, когда скриншот пережил свой месяц (ADR-0010).
+   */
+  readonly image?: string
+  /** Когда скриншот добавлен, мс. Живёт до конца месяца этого момента. */
+  readonly createdAt: number
+}
+
 export type OperationRecord = SyncRecord<"operations", OperationData>
 export type CategoryRecord = SyncRecord<"categories", CategoryData>
 export type RecurringRecord = SyncRecord<"recurring", RecurringData>
 export type SettingsRecord = SyncRecord<"settings", SettingsData>
 export type GoalRecord = SyncRecord<"goals", GoalData>
+export type CashbackRecord = SyncRecord<"cashbacks", CashbackData>

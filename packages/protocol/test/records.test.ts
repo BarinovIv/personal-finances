@@ -44,3 +44,26 @@ describe("схема операции: вычет и фотографии", () =
     expect(encode(operation({ photos: [42] }))._tag).toBe("Left")
   })
 })
+
+const cashback = (data: Record<string, unknown>) => ({
+  collection: "cashbacks",
+  id: "cb1",
+  updatedAt: 1,
+  deleted: false,
+  data: { image: PHOTO, createdAt: 1, ...data }
+})
+
+describe("схема скриншота кэшбэка", () => {
+  it("скриншот проходит схему", () => {
+    expect(encode(cashback({}))._tag).toBe("Right")
+  })
+
+  it("изображение — это data URL изображения", () => {
+    expect(encode(cashback({ image: "not-a-photo" }))._tag).toBe("Left")
+    expect(encode(cashback({ image: 42 }))._tag).toBe("Left")
+  })
+
+  it("заглушка удалённого скриншота без изображения проходит схему", () => {
+    expect(encode(cashback({ image: undefined }))._tag).toBe("Right")
+  })
+})

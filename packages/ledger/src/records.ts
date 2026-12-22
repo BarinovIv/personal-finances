@@ -2,6 +2,7 @@ import { planBackup } from "./backup/helpers"
 import type { BackupPreview, BackupSnapshot } from "./backup/types"
 import {
   recordKey,
+  type CashbackData,
   type CategoryData,
   type Collection,
   type GoalData,
@@ -18,6 +19,7 @@ interface DataOf {
   recurring: RecurringData
   settings: SettingsData
   goals: GoalData
+  cashbacks: CashbackData
 }
 
 export type RecordOf<C extends Collection> = SyncRecord<C, DataOf[C]>

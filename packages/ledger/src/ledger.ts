@@ -17,6 +17,7 @@ import {
 } from "./category-admin"
 import { suggestCategory, type Suggestion } from "./categorize"
 import { LedgerContext } from "./context"
+import { addCashback, deleteCashback, listCashbacks, type AddCashbackResult, type CashbackView } from "./cashbacks"
 import { RECURRING_SEEN_PREFIX } from "./constants"
 import { exportCsv } from "./csv"
 import { importCsv, previewCsv } from "./csv-import"
@@ -232,6 +233,12 @@ export interface Ledger {
   setPaydays(days: ReadonlyArray<number>): Promise<{ ok: boolean }>
   /** IANA-часовой пояс; синхронизируется между устройствами пользователя. */
   setTimeZone(timeZone: string): Promise<{ ok: boolean }>
+  /** Скриншоты кэшбэка текущего месяца, сначала новые. */
+  cashbacks(): ReadonlyArray<CashbackView>
+  /** Добавить скриншот кэшбэка: камера или галерея; синхронизируется. */
+  addCashback(image: string): Promise<AddCashbackResult>
+  /** Удалить скриншот кэшбэка; `undo` возвращает его. */
+  deleteCashback(id: string): Promise<Undo | null>
   /** Полная копия данных пользователя с исходными идентификаторами и связями. */
   exportBackup(): Promise<string>
   previewBackup(text: string): BackupPreview
@@ -321,6 +328,9 @@ export const openLedger = async (options: LedgerOptions): Promise<Ledger> => {
     settings: () => readSettings(ctx),
     setTimeZone: (zone) => setTimeZone(ctx, zone),
     setPaydays: (days) => setPaydays(ctx, days),
+    cashbacks: () => listCashbacks(ctx),
+    addCashback: (image) => addCashback(ctx, image),
+    deleteCashback: (id) => deleteCashback(ctx, id),
     exportBackup: () => exportBackup(ctx),
     previewBackup: (text) => previewBackup(ctx, text),
     importBackup: (text) => {

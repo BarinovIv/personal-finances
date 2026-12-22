@@ -3,6 +3,7 @@ import type { SyncRecord } from "@fin/domain"
 import { SyncRequest, SyncResponse } from "@fin/protocol"
 import { Effect, Option, Schema } from "effect"
 import { apiError, withSession } from "./auth"
+import { expireCashbacks } from "./cashbacks"
 import { Db } from "./db"
 import { getRecord, putIfNewer, recordsSince } from "./records"
 import { generateRecurringFor } from "./recurring"
@@ -34,6 +35,8 @@ const sync = Effect.gen(function* () {
         }
         // новая или возобновлённая регулярная операция сразу догоняет наступившие даты
         if (templatesChanged) yield* generateRecurringFor(session.userId)
+        // скриншоты кэшбэка прошедших месяцев расходятся на устройства удалёнными (ADR-0010)
+        yield* expireCashbacks(session.userId)
         const page = yield* recordsSince(cursor, PAGE_SIZE, session.userId)
         const seen = new Set(page.records.map((r) => `${r.collection}:${r.id}`))
         return {

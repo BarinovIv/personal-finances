@@ -1,6 +1,20 @@
-import type { CategoryRecord, Collection, GoalRecord, OperationRecord, RecurringRecord, SettingsRecord } from "@fin/domain"
+import type {
+  CashbackRecord,
+  CategoryRecord,
+  Collection,
+  GoalRecord,
+  OperationRecord,
+  RecurringRecord,
+  SettingsRecord
+} from "@fin/domain"
 
-export type BackupRecord = OperationRecord | CategoryRecord | RecurringRecord | SettingsRecord | GoalRecord
+export type BackupRecord =
+  | OperationRecord
+  | CategoryRecord
+  | RecurringRecord
+  | SettingsRecord
+  | GoalRecord
+  | CashbackRecord
 
 export interface BackupData {
   readonly format: "finances-backup"
@@ -18,6 +32,7 @@ export interface BackupCounts {
   readonly recurring: number
   readonly settings: number
   readonly goals: number
+  readonly cashbacks: number
 }
 
 export type BackupPreview =

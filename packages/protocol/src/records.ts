@@ -1,4 +1,5 @@
 import type {
+  CashbackData as CashbackDataType,
   CategoryData as CategoryDataType,
   GoalData as GoalDataType,
   OperationData as OperationDataType,
@@ -107,6 +108,12 @@ export const GoalData = Schema.Struct({
   createdAt: Schema.Number
 })
 
+/** Скриншот кэшбэка: снимок экрана с условиями кэшбэка карт на текущий месяц. */
+export const CashbackData = Schema.Struct({
+  image: Schema.optional(Schema.String.pipe(Schema.filter(isPhoto))),
+  createdAt: Schema.Number
+})
+
 const record = <C extends string, D extends Schema.Schema.Any>(collection: C, data: D) =>
   Schema.Struct({
     collection: Schema.Literal(collection),
@@ -121,9 +128,17 @@ export const CategoryRecord = record("categories", CategoryData)
 export const RecurringRecord = record("recurring", RecurringData)
 export const SettingsRecord = record("settings", SettingsData)
 export const GoalRecord = record("goals", GoalData)
+export const CashbackRecord = record("cashbacks", CashbackData)
 
 /** Любая синхронизируемая запись; данные проверяются по виду коллекции. */
-export const SyncRecord = Schema.Union(OperationRecord, CategoryRecord, RecurringRecord, SettingsRecord, GoalRecord)
+export const SyncRecord = Schema.Union(
+  OperationRecord,
+  CategoryRecord,
+  RecurringRecord,
+  SettingsRecord,
+  GoalRecord,
+  CashbackRecord
+)
 export type SyncRecord = typeof SyncRecord.Type
 
 // Схемы протокола и типы клиента описывают одно и то же.
@@ -134,4 +149,5 @@ same<Same<typeof CategoryData.Type, CategoryDataType>>()
 same<Same<typeof RecurringData.Type, RecurringDataType>>()
 same<Same<typeof SettingsData.Type, SettingsDataType>>()
 same<Same<typeof GoalData.Type, GoalDataType>>()
+same<Same<typeof CashbackData.Type, CashbackDataType>>()
 export const toDomainRecord = (record: SyncRecord): SyncRecordType => record

@@ -14,7 +14,10 @@ import { TabView } from "./tabActivity"
 
 type Tab = "entry" | "dashboard" | "settings"
 
-const SETTINGS_SUBS: ReadonlyArray<SettingsSub> = ["paydays", "recurring", "categories", "goals", "debts", "deduction", "export", "devices", "news", "password", "users", "timezone"]
+const SETTINGS_SUBS: ReadonlyArray<SettingsSub> = [
+  "paydays", "recurring", "categories", "goals", "debts", "deduction", "cashback",
+  "export", "devices", "news", "password", "users", "timezone"
+]
 
 /** Подстраница настроек — отдельный вложенный экран, без таббара (как «Операция»). */
 const settingsSubOf = (route: string): SettingsSub | null => {

@@ -57,6 +57,8 @@ export type { SearchSummary } from "./src/search"
 export { memoryStore, LocalUserChanged, type LedgerStore, type StoreChange, type StoredState } from "./src/store"
 export type { Undo } from "./src/undo"
 export type { CategoryView, DayGroup, OperationView } from "./src/views"
+export { MAX_CASHBACKS } from "./src/constants"
+export type { AddCashbackProblem, AddCashbackResult, CashbackView } from "./src/cashbacks"
 
 export type { CsvPreview, CsvImportResult, CsvImportOptions, CsvProblem, CsvRow } from "./src/types"
 
