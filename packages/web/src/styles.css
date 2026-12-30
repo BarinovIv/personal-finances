@@ -1514,6 +1514,22 @@ select.text-input {
   cursor: default;
 }
 
+.quick-expenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-expenses .chip {
+  min-width: 44px;
+  max-width: 100%;
+  justify-content: center;
+  height: auto;
+  min-height: 38px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .recognized {
   display: flex;
   align-items: center;

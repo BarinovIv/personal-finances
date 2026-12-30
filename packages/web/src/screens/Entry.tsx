@@ -253,7 +253,7 @@ const Composer = memo(({ ledger, reveal, enabled }: { ledger: Ledger; reveal: bo
     .filter(({ kind, pending }) => kind === "expense" && !pending)
     .map(({ description }) => description)), [ledger, version])
   const prefix = text.toLocaleLowerCase("ru")
-  const matchingDescription = active && inputFocused && caretAtEnd && prefix.trim() && !many
+  const matchingDescription = active && !choice.quickName && inputFocused && caretAtEnd && prefix.trim() && !many
     && first.kind === "expense" && first.amount === null && first.problems.includes("no-amount")
     ? expenseDescriptions.find((description) => description.toLocaleLowerCase("ru").startsWith(prefix)
       && /\S/.test(description.charAt(text.length)))
@@ -267,8 +267,10 @@ const Composer = memo(({ ledger, reveal, enabled }: { ledger: Ledger; reveal: bo
     input.current?.focus()
   }
   const has = text.trim() !== ""
+  const shortcuts = !has ? ledger.categories("expense").filter((category) => category.quickAlias) : []
   const blocked = blockingProblem(previews)
-  const hasError = has && blocked !== null
+  const waitingForAmount = choice.quickName && text === `${choice.quickName} `
+  const hasError = has && !waitingForAmount && blocked !== null
   const needsPick = (p: EntryPreview) => p.description !== "" && p.categoryId === null
   // без категории отправить можно: отправка откроет выбор категории
   const categoryOf = (p: EntryPreview) =>
@@ -412,6 +414,7 @@ const Composer = memo(({ ledger, reveal, enabled }: { ledger: Ledger; reveal: bo
             aria-label="Что потратил или получил?"
             aria-invalid={hasError || undefined}
             class="line-input"
+            inputMode={choice.quickName ? "decimal" : "text"}
             type="text"
             placeholder="футболка 1500"
             autocomplete="off"
@@ -431,6 +434,8 @@ const Composer = memo(({ ledger, reveal, enabled }: { ledger: Ledger; reveal: bo
               if (!value.trim()) {
                 setChoice({})
                 setPickerFor(null)
+              } else if (choice.quickName && !value.startsWith(`${choice.quickName} `)) {
+                setChoice({ date: choice.date })
               }
             }}
             onKeyDown={(e) => {
@@ -484,12 +489,37 @@ const Composer = memo(({ ledger, reveal, enabled }: { ledger: Ledger; reveal: bo
           >
             <WarningIcon />
           </button>
-        ) : has && (
+        ) : has && !waitingForAmount && (
           <button type="button" class="send-button" aria-label="Добавить" onClick={() => void add()}>
             <ArrowUpIcon />
           </button>
         )}
       </div>
+      {shortcuts.length > 0 && (
+        <div class="quick-expenses">
+          {shortcuts.map(({ id, name, quickAlias }) => (
+            <button
+              key={id}
+              type="button"
+              class="chip"
+              aria-label={`${quickAlias}: ${name}`}
+              onClick={() => {
+                const field = input.current
+                if (!field) { return }
+                const prefix = `${name} `
+                setText(prefix)
+                setChoice({ categoryIds: [id], quickName: name })
+                field.inputMode = "decimal"
+                field.value = prefix
+                field.focus()
+                field.setSelectionRange(prefix.length, prefix.length)
+              }}
+            >
+              {quickAlias}
+            </button>
+          ))}
+        </div>
+      )}
       {has && many ? (
         <div class="recognized-many">
           <div class="card-list">

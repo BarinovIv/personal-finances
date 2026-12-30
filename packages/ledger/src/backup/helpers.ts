@@ -63,7 +63,11 @@ export const backupOperation = (value: unknown): value is OperationData => {
     default: return false
   }
 }
-export const backupCategory = (value: unknown): value is CategoryData => objectValue(value) && onlyFields(value, ["kind", "name", "color", "icon", "limit", "position"]) && categoryKind(value.kind) && backupString(value.name) && backupString(value.color) && optionalString(value.icon) && (value.limit === undefined || backupMoney(value.limit)) && optionalPosition(value.position)
+export const backupCategory = (value: unknown): value is CategoryData =>
+  objectValue(value) && onlyFields(value, ["kind", "name", "color", "icon", "limit", "position", "quickAlias"]) &&
+  categoryKind(value.kind) && backupString(value.name) && backupString(value.color) &&
+  optionalString(value.icon) && optionalString(value.quickAlias) &&
+  (value.limit === undefined || backupMoney(value.limit)) && optionalPosition(value.position)
 export const backupRecurring = (value: unknown): value is RecurringData => objectValue(value) && onlyFields(value, ["kind", "description", "amount", "categoryId", "dayOfMonth", "startDate", "status", "position"]) && categoryKind(value.kind) && typeof value.description === "string" && backupMoney(value.amount) && backupString(value.categoryId) && backupMoney(value.dayOfMonth) && value.dayOfMonth <= 31 && backupDate(value.startDate) && (value.status === "active" || value.status === "paused" || value.status === "ended") && optionalPosition(value.position)
 export const backupSettings = (value: unknown): value is SettingsData => objectValue(value) && onlyFields(value, ["paydays", "timeZone"]) && Array.isArray(value.paydays) && value.paydays.length > 0 && value.paydays.every((day) => backupMoney(day) && day <= 31) && new Set(value.paydays).size === value.paydays.length && (value.timeZone === undefined || (typeof value.timeZone === "string" && isTimeZone(value.timeZone)))
 export const backupGoal = (value: unknown): value is GoalData => objectValue(value) && onlyFields(value, ["name", "icon", "target", "deadline", "archived", "createdAt"]) && backupString(value.name) && backupString(value.icon) && backupMoney(value.target) && (value.deadline === null || backupDate(value.deadline)) && typeof value.archived === "boolean" && backupTimestamp(value.createdAt)

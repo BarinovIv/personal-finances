@@ -16,7 +16,7 @@ import { TabView } from "./tabActivity"
 type Tab = "entry" | "dashboard" | "cashback" | "settings"
 
 const SETTINGS_SUBS: ReadonlyArray<SettingsSub> = [
-  "paydays", "recurring", "categories", "goals", "debts", "deduction",
+  "paydays", "recurring", "categories", "quick", "goals", "debts", "deduction",
   "export", "devices", "news", "password", "users", "timezone"
 ]
 

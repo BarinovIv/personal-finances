@@ -3,11 +3,15 @@ import type { AuthApi, SessionInfo, Sync, UserDevice } from "@fin/sync"
 import type { ComponentChildren } from "preact"
 import { useEffect, useState } from "preact/hooks"
 import { Header } from "../components/Header"
+import { CategoryBadge } from "../components/CategoryBadge"
 import { LargeTitle } from "../components/LargeTitle"
 import { SwipeBack } from "../components/SwipeBack"
 import { SyncBadge } from "../components/SyncBadge"
 import { lastActive } from "../format"
-import { CalendarIcon, DebtIcon, DownloadIcon, ForwardIcon, GridIcon, LogoutIcon, LoopIcon, NewsIcon, PhoneIcon, SfSymbol, SlidersIcon, StarIcon } from "../icons"
+import {
+  CalendarIcon, DebtIcon, DownloadIcon, ForwardIcon, GridIcon, LogoutIcon, LoopIcon,
+  NewsIcon, PenIcon, PhoneIcon, SfSymbol, SlidersIcon, StarIcon
+} from "../icons"
 import { goBack, useLedgerVersion } from "../state"
 import { CategoriesSection } from "./Categories"
 import { DebtsSection } from "./Debts"
@@ -22,8 +26,39 @@ import { authErrorText } from "./Login"
 import { DataTransfer } from "./DataTransfer"
 
 export type SettingsSub =
-  | "paydays" | "recurring" | "categories" | "goals" | "debts" | "deduction"
+  | "paydays" | "recurring" | "categories" | "quick" | "goals" | "debts" | "deduction"
   | "export" | "devices" | "news" | "password" | "users" | "timezone"
+
+const QuickExpenses = ({ ledger }: { ledger: Ledger }) => {
+  const [draft, setDraft] = useState(new Map<string, string>())
+  const categories = ledger.categories("expense")
+  const save = async () => {
+    await ledger.setQuickAliases(draft)
+    goBack("/settings")
+  }
+  return (
+    <form class="section" onSubmit={(event) => { event.preventDefault(); void save() }}>
+      <p class="section-footer">Задайте подпись кнопки под строкой ввода. Чтобы убрать кнопку, очистите поле.</p>
+      <div class="card-list">
+        {categories.map((category) => (
+          <label class="row input-row" key={category.id}>
+            <CategoryBadge category={category} />
+            <span class="row-main"><span class="row-title">{category.name}</span></span>
+            <input
+              class="row-input"
+              placeholder="Подпись"
+              autoComplete="off"
+              autocapitalize="off"
+              value={draft.get(category.id) ?? category.quickAlias ?? ""}
+              onInput={(event) => setDraft(new Map(draft).set(category.id, event.currentTarget.value))}
+            />
+          </label>
+        ))}
+      </div>
+      <button type="submit" class="accent-button large" disabled={!draft.size}>Сохранить</button>
+    </form>
+  )
+}
 
 const Paydays = ({ ledger }: { ledger: Ledger }) => {
   const current = ledger.settings().paydays.join(", ")
@@ -139,6 +174,7 @@ const SUB_TITLE: Record<SettingsSub, string> = {
   paydays: "Дни зарплаты",
   recurring: "Регулярные операции",
   categories: "Категории",
+  quick: "Быстрые траты",
   goals: "Цели",
   debts: "Долги",
   deduction: "Налоговый вычет",
@@ -164,6 +200,7 @@ const SUB_ICON: Record<SettingsSub, { icon: ComponentChildren; color: string }> 
   paydays: { icon: <CalendarIcon />, color: "green" },
   recurring: { icon: <LoopIcon />, color: "indigo" },
   categories: { icon: <GridIcon />, color: "orange" },
+  quick: { icon: <PenIcon />, color: "green" },
   goals: { icon: <StarIcon />, color: "teal" },
   debts: { icon: <DebtIcon />, color: "purple" },
   deduction: { icon: <SfSymbol name="briefcase_fill" size={18} />, color: "teal" },
@@ -177,7 +214,7 @@ const SUB_ICON: Record<SettingsSub, { icon: ComponentChildren; color: string }> 
 
 /** Группы меню, как в «Настройках» iOS: учёт отдельно, данные и устройства отдельно. */
 const MENU_GROUPS: ReadonlyArray<ReadonlyArray<SettingsSub>> = [
-  ["paydays", "recurring", "categories"],
+  ["paydays", "recurring", "categories", "quick"],
   ["goals", "debts", "deduction"],
   ["timezone", "export", "devices", "password"],
   ["news"]
@@ -243,6 +280,8 @@ export const SettingsScreen = (props: {
           <RecurringSection ledger={props.ledger} />
         </SettingsSubPage>
       )
+    case "quick":
+      return <SettingsSubPage sub="quick"><QuickExpenses ledger={props.ledger} /></SettingsSubPage>
     case "categories":
       return (
         <SettingsSubPage sub="categories">

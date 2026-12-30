@@ -9,6 +9,7 @@ import {
   renameCategory,
   reorderCategories,
   setCategoryLimit,
+  setQuickAliases,
   setCategoryStyle,
   type CategoryLimitProblem,
   type CategoryProblem,
@@ -131,6 +132,7 @@ export interface Ledger {
   today(): IsoDate
   /** Категории вида в порядке, заданном пользователем. */
   categories(kind: CategoryKind): ReadonlyArray<CategoryView>
+  setQuickAliases(aliases: ReadonlyMap<string, string>): Promise<void>
   addCategory(
     kind: CategoryKind,
     name: string,
@@ -278,6 +280,7 @@ export const openLedger = async (options: LedgerOptions): Promise<Ledger> => {
     renameCategory: (id, name) => renameCategory(ctx, id, name),
     setCategoryStyle: (id, style) => setCategoryStyle(ctx, id, style),
     setCategoryLimit: (id, limit) => setCategoryLimit(ctx, id, limit),
+    setQuickAliases: (aliases) => setQuickAliases(ctx, aliases),
     categoryUsage: (id) => categoryUsage(ctx, id),
     deleteCategory: (id, options) => deleteCategory(ctx, id, options),
     reorderCategories: (ids) => reorderCategories(ctx, ids),

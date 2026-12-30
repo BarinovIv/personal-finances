@@ -79,6 +79,7 @@ export const CategoryData = Schema.Struct({
   color: Schema.String,
   icon: Schema.optional(Schema.String),
   limit: Schema.optional(Kopecks),
+  quickAlias: Schema.optional(Schema.String),
   position: Schema.optional(Schema.Int)
 })
 

@@ -30,6 +30,7 @@ const categoryData = (ctx: LedgerContext, category: CategoryView): CategoryData 
     name,
     color,
     icon,
+    ...(category.quickAlias ? { quickAlias: category.quickAlias } : {}),
     ...(limit === null ? {} : { limit }),
     ...(position === undefined ? {} : { position })
   }
@@ -107,6 +108,17 @@ export const setCategoryStyle = async (
   })
   await ctx.records.write([{ collection: "categories", id, data }])
   return { ok: true }
+}
+
+export const setQuickAliases = async (ctx: LedgerContext, aliases: ReadonlyMap<string, string>): Promise<void> => {
+  const categories = ctx.categories()
+  const changes = [...aliases].flatMap(([id, text]) => {
+    const category = categories.get(id)
+    const quickAlias = text.trim()
+    if (category?.kind !== "expense" || quickAlias === (category.quickAlias ?? "")) { return [] }
+    return [{ collection: "categories" as const, id, data: categoryData(ctx, { ...category, quickAlias }) }]
+  })
+  if (changes.length) { await ctx.records.write(changes) }
 }
 
 /** Лимит в месяц, копейки; null убирает лимит. Лимит бывает только у категорий расходов. */

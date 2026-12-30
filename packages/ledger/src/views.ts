@@ -9,6 +9,7 @@ export interface CategoryView {
   readonly icon: string
   /** Лимит в месяц, копейки; у категорий без лимита и у доходов — null. */
   readonly limit: number | null
+  readonly quickAlias?: string
 }
 
 export interface OperationView {

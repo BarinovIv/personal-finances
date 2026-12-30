@@ -2,6 +2,25 @@ import { describe, expect, it } from "vitest"
 import { add, categoryId, makeLedger } from "./support"
 
 describe("свои категории", () => {
+  it("быстрая трата сохраняет выбранную категорию и разбирает только введённую сумму", async () => {
+    const { ledger } = await makeLedger()
+    const id = categoryId(ledger, "Продукты")
+    await ledger.setQuickAliases(new Map([[id, " 1 "]]))
+    await ledger.renameCategory(id, "Магазин 24")
+    const { ledger: other } = await makeLedger()
+    await other.sync.receive(ledger.sync.pending(), 2)
+    const find = () => other.categories("expense").find((category) => category.id === id)
+    expect(find()?.quickAlias).toBe("1")
+    const choice = { quickName: "Магазин 24", categoryIds: [id] }
+    expect(other.previewEntries("Магазин 24 ", choice)[0]?.problems).toEqual(["no-amount"])
+    expect(await other.submitEntries("Магазин 24 51,25", choice)).toMatchObject({
+      ok: true,
+      operations: [{ kind: "expense", description: "Магазин 24", amount: 5125, category: { id } }]
+    })
+    await other.setQuickAliases(new Map([[id, ""]]))
+    expect(find()?.quickAlias).toBeUndefined()
+  })
+
   it("порядок категорий меняется и сохраняется после правки", async () => {
     const { ledger } = await makeLedger()
     const before = ledger.categories("expense")

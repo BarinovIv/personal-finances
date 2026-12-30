@@ -55,16 +55,19 @@ export class LedgerContext {
     const map = new Map<string, CategoryView>()
     for (const starter of STARTER_CATEGORIES) map.set(starter.id, { ...starter, limit: null })
     for (const record of this.records.all("categories")) {
-      if (record.deleted) map.delete(record.id)
-      else
+      if (record.deleted) {
+        map.delete(record.id)
+      } else {
         map.set(record.id, {
           id: record.id,
           kind: record.data.kind,
           name: record.data.name,
           color: normalizePaletteColor(record.data.color),
           icon: normalizeIcon(record.data.icon, record.data.kind),
+          quickAlias: record.data.quickAlias,
           limit: monthlyLimit(record.data)
         })
+      }
     }
     return map
   })

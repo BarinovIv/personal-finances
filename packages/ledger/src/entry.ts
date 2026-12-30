@@ -37,6 +37,7 @@ export type SubmitResult =
 
 /** Выбор вручную для строки с несколькими операциями. */
 export interface EntriesChoice {
+  readonly quickName?: string
   /** Категории по порядку операций; выбор подставляется и в одинаковые операции без категории. */
   readonly categoryIds?: ReadonlyArray<string | null | undefined>
   /** Дата сразу для всех операций строки. */
@@ -57,9 +58,18 @@ export const previewEntry = (ctx: LedgerContext, line: string, choice: EntryChoi
   previewParsed(ctx, parseEntryLine(line), choice)
 
 export const previewEntries = (ctx: LedgerContext, line: string, choice: EntriesChoice = {}): Array<EntryPreview> => {
-  const previews = parseEntryLines(line).map((parsed, i) =>
-    previewParsed(ctx, parsed, { categoryId: choice.categoryIds?.[i] ?? null, date: choice.date ?? null })
-  )
+  // Название вроде "Такси 24" или "Вчера" не должно стать суммой или датой.
+  const name = choice.quickName
+  const quick = name && line.startsWith(`${name} `) ? name : ""
+  const previews = parseEntryLines(quick ? line.slice(quick.length) : line).map((parsed, i) => {
+    const entry = quick && i === 0 ? {
+      ...parsed,
+      explicitExpense: true,
+      description: parsed.description ? `${quick} ${parsed.description}` : quick,
+      problems: parsed.problems.filter((problem) => problem !== "no-description")
+    } : parsed
+    return previewParsed(ctx, entry, { categoryId: choice.categoryIds?.[i] ?? null, date: choice.date ?? null })
+  })
   const key = (p: EntryPreview) => `${p.kind}|${p.description.toLowerCase().replace(/ё/g, "е")}`
   const chosen = new Map<string, string>()
   for (const p of previews) {
