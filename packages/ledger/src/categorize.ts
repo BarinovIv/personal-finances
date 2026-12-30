@@ -56,16 +56,23 @@ interface HistoryEntry {
   readonly categoryId: string
   /** Когда выбрана категория: побеждает последний выбор. */
   readonly at: number
+  readonly createdAt: number
 }
 
 /** История: последняя категория для каждого описания и для каждого слова. Отдельной памяти нет. */
 export class History {
   private readonly byDescription = new Map<string, Choice>()
   private readonly byWord = new Map<string, Choice>()
+  private readonly latestKind = new Map<string, { kind: CategoryKind; at: number }>()
 
   constructor(entries: Iterable<HistoryEntry>) {
     for (const entry of entries) {
       const choice = { categoryId: entry.categoryId, at: entry.at }
+      const key = descriptionKey(entry.description)
+      const latest = this.latestKind.get(key)
+      if (!latest || latest.at <= entry.createdAt) {
+        this.latestKind.set(key, { kind: entry.kind, at: entry.createdAt })
+      }
       remember(this.byDescription, `${entry.kind}|${descriptionKey(entry.description)}`, choice)
       for (const s of new Set(stems(entry.description))) remember(this.byWord, `${entry.kind}|${s}`, choice)
     }
@@ -77,6 +84,10 @@ export class History {
 
   word(kind: CategoryKind, stem: string) {
     return this.byWord.get(`${kind}|${stem}`)
+  }
+
+  kind(description: string) {
+    return this.latestKind.get(descriptionKey(description))?.kind
   }
 }
 
@@ -150,12 +161,9 @@ export const recognizesIncome = (
   history: History,
   allowed: (categoryId: string) => boolean
 ): boolean => {
-  const income = history.description("income", description)
-  if (income) {
-    const expense = history.description("expense", description)
-    if (!expense || income.at >= expense.at) {
-      return true
-    }
+  const kind = history.kind(description)
+  if (kind) {
+    return kind === "income"
   }
   return dictionaryCategory(description, allowed) !== null
 }

@@ -81,7 +81,8 @@ const previewParsed = (ctx: LedgerContext, parsed: ParsedEntryLine, choice: Entr
   const date = choice.date ?? addDays(ctx.today(), parsed.dateShift)
   // доход задаёт "+", но описание прошлого дохода или доходное слово словаря распознаётся и без него
   const kind =
-    parsed.kind === "income" || recognizesIncome(parsed.description, ctx.history(), (id) => ctx.allowed(id, "income"))
+    parsed.kind === "income" || (!parsed.explicitExpense
+      && recognizesIncome(parsed.description, ctx.history(), (id) => ctx.allowed(id, "income")))
       ? "income"
       : "expense"
   const allowed = (id: string) => ctx.allowed(id, kind)

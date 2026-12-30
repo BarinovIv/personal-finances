@@ -2,6 +2,7 @@ export type EntryProblem = "no-amount" | "no-description" | "invalid-calculation
 
 export interface ParsedEntryLine {
   readonly kind: "expense" | "income"
+  readonly explicitExpense?: boolean
   /** Копейки или null, если суммы нет. */
   readonly amount: number | null
   readonly description: string

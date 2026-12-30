@@ -202,7 +202,8 @@ export const parseEntries = (chunks: ReadonlyArray<string>): ReadonlyArray<Parse
         index++
         continue
       }
-      const calculation = takeCalculation(tokens, index)
+      const explicitExpense = token === "-"
+      const calculation = takeCalculation(tokens, explicitExpense ? index + 1 : index)
       index = calculation.end
       const following: Array<string> = []
       const markerBeforeDescription = entries.length === chunkEntryStart && description.length === 0
@@ -228,7 +229,13 @@ export const parseEntries = (chunks: ReadonlyArray<string>): ReadonlyArray<Parse
         index += count
       }
       const ownDescription = description.length > 0
-      const parsed = entry(ownDescription ? description.join(" ") : previous?.description ?? "", ownDescription ? kind : previous?.kind ?? kind, dateShift, calculation)
+      const parsedKind = explicitExpense ? "expense" : ownDescription ? kind : previous?.kind ?? kind
+      const parsedEntry = entry(
+        ownDescription ? description.join(" ") : previous?.description ?? "", parsedKind, dateShift, calculation
+      )
+      const parsed = explicitExpense || (!ownDescription && previous?.explicitExpense)
+        ? { ...parsedEntry, explicitExpense: true }
+        : parsedEntry
       entries.push(parsed)
       previous = parsed
       description = []

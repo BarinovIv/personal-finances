@@ -180,6 +180,25 @@ describe("несколько операций одной строкой", () => 
     expect(ledger.days().map((day) => [day.date, day.expenseTotal, day.items.length])).toEqual([["2026-09-27", 120000, 3]])
   })
 
+  it("последний расход важнее доходного слова словаря, а плюс снова задаёт доход", async () => {
+    const { ledger, clock } = await makeLedger()
+    await add(ledger, "зарплата -4400", { categoryId: categoryId(ledger, "Прочее") })
+    expect(ledger.preview("зарплата 300").kind).toBe("expense")
+    clock.advance(60_000)
+    await add(ledger, "+зарплата 500")
+    expect(ledger.preview("зарплата 300").kind).toBe("income")
+  })
+
+  it("минус и повторные суммы сохраняют расход в строке из нескольких операций", async () => {
+    const { ledger } = await makeLedger()
+    await add(ledger, "+подарок 500", { categoryId: categoryId(ledger, "Прочие доходы") })
+    expect(ledger.previewEntries("подарок -4400 300; кофе 100")).toMatchObject([
+      { kind: "expense", amount: 440000, categoryId: categoryId(ledger, "Подарки"), problems: [] },
+      { kind: "expense", amount: 30000, categoryId: categoryId(ledger, "Подарки"), problems: [] },
+      { kind: "expense", amount: 10000, problems: [] }
+    ])
+  })
+
   it.each([
     ["200 / 0 кофе; такси 300; шаурма 100", 0],
     ["кофе 300; такси 0,01 / 3; шаурма 100", 1],
@@ -394,6 +413,30 @@ describe("несколько операций одной строкой", () => 
 })
 
 describe("доход распознаётся без \"+\"", () => {
+  it("явный минус задаёт расход и последняя операция определяет следующий вид", async () => {
+    const { ledger, clock } = await makeLedger()
+    await add(ledger, "+подарок 500", { categoryId: categoryId(ledger, "Прочие доходы") })
+    clock.advance(60_000)
+    expect(ledger.preview("подарок -4400")).toMatchObject({
+      kind: "expense", amount: 440000, description: "подарок", categoryId: categoryId(ledger, "Подарки"), problems: []
+    })
+    await add(ledger, "подарок -4400")
+    expect(ledger.preview("подарок 300")).toMatchObject({
+      kind: "expense", categoryId: categoryId(ledger, "Подарки"), problems: []
+    })
+  })
+
+  it("правка категории старой операции не меняет вид последней", async () => {
+    const { ledger, clock } = await makeLedger()
+    const income = await add(ledger, "+подарок 500", { categoryId: categoryId(ledger, "Прочие доходы") })
+    clock.advance(60_000)
+    await add(ledger, "подарок -4400")
+    clock.advance(60_000)
+    await ledger.updateOperation(income.id, { categoryId: categoryId(ledger, "Подработка") })
+    expect(ledger.preview("подарок 300").kind).toBe("expense")
+    expect(ledger.preview("+подарок -4400")).toMatchObject({ kind: "expense", amount: 440000, problems: [] })
+  })
+
   it.each([
     ["кешбек 500", "Прочие доходы"],
     ["кэшбэк 350", "Прочие доходы"],
