@@ -3,7 +3,6 @@ import type { JSX } from "preact"
 import { createPortal } from "preact/compat"
 import { useEffect, useRef, useState } from "preact/hooks"
 import { LargeTitle } from "../components/LargeTitle"
-import { Sheet } from "../components/Sheet"
 import { CloseIcon, PlusIcon, TrashIcon } from "../icons"
 import { compressPhoto } from "../photos"
 import { useLedgerVersion } from "../state"
@@ -17,10 +16,8 @@ import { showToast } from "../toast"
 export const CashbackScreen = ({ ledger }: { ledger: Ledger }) => {
   useLedgerVersion(ledger)
   const cashbacks = ledger.cashbacks()
-  const [adding, setAdding] = useState(false)
   const [viewing, setViewing] = useState<number | null>(null)
-  const camera = useRef<HTMLInputElement>(null)
-  const gallery = useRef<HTMLInputElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const busy = useRef(false)
 
   useEffect(() => {
@@ -74,11 +71,6 @@ export const CashbackScreen = ({ ledger }: { ledger: Ledger }) => {
     void add(file)
   }
 
-  const pick = (input: HTMLInputElement | null) => {
-    setAdding(false)
-    input?.click()
-  }
-
   const viewed = viewing !== null ? cashbacks[viewing] : undefined
 
   return (
@@ -100,7 +92,7 @@ export const CashbackScreen = ({ ledger }: { ledger: Ledger }) => {
           </div>
         )}
         <div class="card-list">
-          <button type="button" class="row row-button action-row" onClick={() => setAdding(true)}>
+          <button type="button" class="row row-button action-row" onClick={() => fileInput.current?.click()}>
             <PlusIcon size={18} />
             <span>Добавить скриншот</span>
           </button>
@@ -109,28 +101,7 @@ export const CashbackScreen = ({ ledger }: { ledger: Ledger }) => {
           Снимите в банковском приложении условия кэшбэка каждой карты — по ним видно, какой картой платить. Банк меняет
           категории раз в месяц: с наступлением нового месяца скриншоты удалятся, и останется добавить свежие.
         </p>
-        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onPick} />
-        <input ref={gallery} type="file" accept="image/*" hidden onChange={onPick} />
-        {adding && (
-          <Sheet label="Добавление скриншота" onClose={() => setAdding(false)}>
-            {(close) => (
-              <div class="sheet-form">
-                <div class="sheet-title">Добавить скриншот</div>
-                <div class="stacked-actions">
-                  <button type="button" class="secondary-button" onClick={() => pick(camera.current)}>
-                    Снять скриншот
-                  </button>
-                  <button type="button" class="secondary-button" onClick={() => pick(gallery.current)}>
-                    Из галереи
-                  </button>
-                  <button type="button" class="secondary-button" onClick={close}>
-                    Отмена
-                  </button>
-                </div>
-              </div>
-            )}
-          </Sheet>
-        )}
+        <input ref={fileInput} type="file" accept="image/*" hidden onChange={onPick} />
         {viewed && createPortal(
           <div class="photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
             <img src={viewed.image} alt="" />
